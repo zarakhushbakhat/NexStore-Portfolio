@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexStore — Cinematic Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script>tailwind.config={theme:{extend:{colors:{'nx-dark':'#000814','nx-primary':'#001F66','nx-green':'#009953','nx-cyan':'#00B4D8','nx-deep':'#000d1f'},fontFamily:{'manrope':['Manrope','sans-serif'],'syne':['Syne','sans-serif']}}}}</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:#000814}::-webkit-scrollbar-thumb{background:#009953;border-radius:3px}
+html{background:#000814}body{font-family:'Manrope',sans-serif;background:#000814;color:#fff;overflow-x:hidden;cursor:none}
+
+/* LOADER */
+#loader{position:fixed;inset:0;z-index:9999;background:#000814;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#loader.done{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s,visibility .6s}
+.ld-logo{font-family:'Syne',sans-serif;font-size:clamp(2.5rem,6vw,5rem);font-weight:800;letter-spacing:-.04em;opacity:0;transform:scale(.7)}
+.ld-logo span{color:#009953}
+@keyframes glitch{0%,100%{transform:translate(0)}20%{transform:translate(-3px,2px)}40%{transform:translate(3px,-2px)}60%{transform:translate(-2px,-1px)}80%{transform:translate(2px,1px)}}
+.ld-glitch{animation:glitch .25s ease-in-out}
+.ld-ring{width:90px;height:90px;position:relative;margin-top:2rem;opacity:0}
+.ld-ring svg{transform:rotate(-90deg)}
+.ld-ring circle{fill:none;stroke-width:2}
+.ld-ring .bg{stroke:rgba(255,255,255,.06)}
+.ld-ring .fg{stroke:#009953;stroke-linecap:round;stroke-dasharray:226;stroke-dashoffset:226;transition:stroke-dashoffset .04s linear;filter:drop-shadow(0 0 6px rgba(0,153,83,.5))}
+.ld-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:.9rem;color:rgba(255,255,255,.6);letter-spacing:.1em}
+.ld-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ld-p{position:absolute;width:2px;height:2px;background:#009953;border-radius:50%;opacity:0;animation:ldFloat 3s infinite}
+@keyframes ldFloat{0%{opacity:0;transform:translateY(0) scale(0)}20%{opacity:.5}80%{opacity:.2}100%{opacity:0;transform:translateY(-180px) scale(1)}}
+
+/* SCROLL PROGRESS */
+#scrollProgress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,#009953,#00B4D8);z-index:9995;width:0%;pointer-events:none;box-shadow:0 0 10px rgba(0,153,83,.5)}
+
+/* MOUSE TRAIL */
+#trailCanvas{position:fixed;inset:0;z-index:9994;pointer-events:none}
+
+/* FLASH */
+#flash{position:fixed;inset:0;z-index:9990;opacity:0;pointer-events:none}
+
+/* NOISE */
+.noise{position:fixed;inset:0;z-index:9993;pointer-events:none;opacity:.02;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:128px}
+
+/* CURSOR */
+#cursor{position:fixed;width:22px;height:22px;border:1.5px solid rgba(0,153,83,.5);border-radius:50%;pointer-events:none;z-index:10000;transform:translate(-50%,-50%);transition:width .3s,height .3s,border-color .3s,background .3s}
+#cursor.hover{width:55px;height:55px;border-color:#009953;background:rgba(0,153,83,.08)}
+#cursorDot{position:fixed;width:5px;height:5px;background:#009953;border-radius:50%;pointer-events:none;z-index:10001;transform:translate(-50%,-50%)}
+
+/* THREE */
+#threeCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* CONTENT */
+#smoothContent{position:relative;z-index:1}
+
+/* GLASS */
+.glass{background:rgba(0,31,102,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(0,153,83,.15);border-radius:20px;transition:transform .4s cubic-bezier(.25,.46,.45,.94),box-shadow .4s,border-color .4s}
+.glass:hover{border-color:rgba(0,153,83,.4);box-shadow:0 0 40px rgba(0,153,83,.08),inset 0 0 30px rgba(0,153,83,.03)}
+
+/* GLOW */
+.glow-text{text-shadow:0 0 50px rgba(0,153,83,.3),0 0 100px rgba(0,153,83,.1)}
+@keyframes breatheGlow{0%,100%{text-shadow:0 0 50px rgba(0,153,83,.3),0 0 100px rgba(0,153,83,.1)}50%{text-shadow:0 0 70px rgba(0,153,83,.5),0 0 140px rgba(0,153,83,.18)}}
+.breathe-glow{animation:breatheGlow 4s ease-in-out infinite}
+.glow-green{color:#009953;text-shadow:0 0 25px rgba(0,153,83,.5),0 0 50px rgba(0,153,83,.2)}
+
+/* NEON LINE */
+.neon-line{height:1px;background:linear-gradient(90deg,transparent,#009953,transparent);opacity:.4}
+
+/* SECTION LABEL — much bigger now */
+.s-label{font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#009953;display:inline-flex;align-items:center;gap:.85rem}
+.s-label::before{content:'';width:32px;height:1.5px;background:#009953}
+
+/* SCENE NUMBER — big white watermark */
+.scene-num{position:absolute;font-family:'Syne',sans-serif;font-size:clamp(10rem,28vw,22rem);font-weight:800;color:rgba(255,255,255,.035);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;user-select:none;line-height:1;white-space:nowrap}
+
+/* HERO */
+.hero-title{font-family:'Syne',sans-serif;font-size:clamp(4rem,15vw,13rem);font-weight:800;line-height:.85;letter-spacing:-.05em}
+.hero-char{display:inline-block;opacity:0;transform:translateY(80px) rotateX(-40deg)}
+.hero-sub{opacity:0;transform:translateY(30px)}
+.typing-cursor{display:inline-block;width:3px;height:1.1em;background:#009953;margin-left:3px;animation:blink .8s step-end infinite;vertical-align:text-bottom}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* PULSE RINGS */
+.pulse-ring{position:absolute;border-radius:50%;border:1px solid rgba(0,153,83,.25);animation:pulseR 3s ease-out infinite;pointer-events:none}
+@keyframes pulseR{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.5);opacity:0}}
+
+/* SCROLL INDICATOR */
+.scroll-ind{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;opacity:0}
+.scroll-ind span{font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.4)}
+.scroll-line{width:1px;height:40px;background:linear-gradient(to bottom,#009953,transparent);animation:scPulse 2s ease-in-out infinite}
+@keyframes scPulse{0%,100%{opacity:1;transform:scaleY(1)}50%{opacity:.3;transform:scaleY(.5)}}
+
+/* DEVICE MOCKUPS */
+.dev-mac{position:relative;width:100%;max-width:580px;aspect-ratio:16/10;background:#0a0a0a;border-radius:10px 10px 0 0;border:2px solid rgba(255,255,255,.08);overflow:hidden;box-shadow:0 25px 80px rgba(0,0,0,.6)}
+.dev-mac::after{content:'';position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);width:115%;height:16px;background:linear-gradient(#1a1a1a,#0d0d0d);border-radius:0 0 6px 6px;border:2px solid rgba(255,255,255,.04);border-top:none}
+.dev-mac img{width:100%;height:100%;object-fit:cover;opacity:.8}
+.dev-iphone{position:relative;width:180px;aspect-ratio:9/19.5;background:#0a0a0a;border-radius:24px;border:2px solid rgba(255,255,255,.08);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.dev-iphone::before{content:'';position:absolute;top:7px;left:50%;transform:translateX(-50%);width:52px;height:5px;background:#1a1a1a;border-radius:3px;z-index:2}
+.dev-iphone img{width:100%;height:100%;object-fit:cover;opacity:.8}
+.dev-mon{position:relative;width:100%;max-width:640px;aspect-ratio:16/9;background:#0a0a0a;border-radius:6px;border:3px solid rgba(255,255,255,.06);overflow:hidden;box-shadow:0 25px 80px rgba(0,0,0,.6)}
+.dev-mon::after{content:'';position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);width:70px;height:24px;background:linear-gradient(#1a1a1a,#0d0d0d);border-radius:0 0 4px 4px}
+.dev-mon img{width:100%;height:100%;object-fit:cover;opacity:.8}
+
+/* HOLO CARD */
+.holo-card{position:relative;background:rgba(0,31,102,.14);backdrop-filter:blur(16px);border:1px solid rgba(0,153,83,.18);border-radius:18px;padding:2rem;text-align:center;overflow:hidden;transition:transform .5s,box-shadow .5s}
+.holo-card::before{content:'';position:absolute;inset:-2px;border-radius:20px;background:conic-gradient(from 0deg,transparent,#009953,transparent,#00B4D8,transparent);opacity:0;transition:opacity .5s;z-index:-1;animation:holoSpin 4s linear infinite}
+.holo-card:hover::before{opacity:.3}
+.holo-card:hover{transform:translateY(-8px) scale(1.03);box-shadow:0 20px 55px rgba(0,153,83,.14)}
+@keyframes holoSpin{to{transform:rotate(360deg)}}
+
+/* SKILL RING */
+.skill-ring{width:100px;height:100px;position:relative;margin:0 auto}
+.skill-ring svg{transform:rotate(-90deg)}
+.skill-ring circle{fill:none;stroke-width:3}
+.skill-ring .sr-bg{stroke:rgba(255,255,255,.06)}
+.skill-ring .sr-fg{stroke:#009953;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(0,153,83,.5));transition:stroke-dashoffset 1.5s ease-out}
+.skill-ring .sr-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:#fff}
+
+/* TIMELINE */
+.tl-line{position:absolute;left:50%;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,transparent,#009953 8%,#009953 92%,transparent);transform:translateX(-50%)}
+.tl-dot{width:16px;height:16px;border-radius:50%;background:#000814;border:2px solid #009953;box-shadow:0 0 18px rgba(0,153,83,.5);position:absolute;left:50%;transform:translateX(-50%);z-index:2}
+
+/* REFLECTION PANEL */
+.ref-panel{position:relative;background:rgba(0,31,102,.1);backdrop-filter:blur(24px);border:1px solid rgba(0,153,83,.12);border-radius:24px;overflow:hidden}
+.ref-panel::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 30% 30%,rgba(0,153,83,.05),transparent 50%);animation:refGlow 8s ease-in-out infinite}
+@keyframes refGlow{0%,100%{transform:translate(0,0)}50%{transform:translate(5%,5%)}}
+
+/* TERMINAL */
+.terminal{background:rgba(0,8,20,.92);backdrop-filter:blur(20px);border:1px solid rgba(0,153,83,.25);border-radius:20px;position:relative;overflow:hidden}
+.terminal::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,153,83,.012) 2px,rgba(0,153,83,.012) 4px);pointer-events:none}
+.scan-line{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,153,83,.35),transparent);opacity:.5;animation:scan 5s linear infinite;pointer-events:none}
+@keyframes scan{0%{top:0}100%{top:100%}}
+.t-input{background:rgba(0,31,102,.18);border:1px solid rgba(0,153,83,.18);border-radius:14px;padding:1rem 1.25rem;color:#fff;font-family:'Manrope',sans-serif;font-size:1rem;width:100%;outline:none;transition:border-color .3s,box-shadow .3s}
+.t-input:focus{border-color:#009953;box-shadow:0 0 25px rgba(0,153,83,.15)}
+.t-input::placeholder{color:rgba(255,255,255,.3)}
+
+/* CODE BLOCK */
+.code-block{background:rgba(0,4,12,.95);border:1px solid rgba(0,153,83,.12);border-radius:18px;overflow:hidden;font-family:'Courier New',monospace;font-size:.85rem;line-height:1.9}
+.code-header{padding:.85rem 1.4rem;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:.55rem}
+.code-dot{width:11px;height:11px;border-radius:50%}
+.code-body{padding:1.5rem;overflow-x:auto}
+.ck{color:#00B4D8}.cs{color:#009953}.cc{color:rgba(255,255,255,.3)}.cf{color:#fff}.cn{color:#f0c040}.cp{color:rgba(255,255,255,.6)}
+
+/* FLOATS */
+.float-s{animation:fS 6s ease-in-out infinite}
+.float-m{animation:fM 4.5s ease-in-out infinite}
+.float-f{animation:fF 3.5s ease-in-out infinite}
+@keyframes fS{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes fM{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes fF{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+/* REVEALS */
+.rv-up{opacity:0;transform:translateY(50px)}.rv-l{opacity:0;transform:translateX(-50px)}.rv-r{opacity:0;transform:translateX(50px)}.rv-sc{opacity:0;transform:scale(.85)}
+
+/* LIVE EMBED */
+.embed-wrap{position:relative;border-radius:14px;overflow:hidden;border:2px solid rgba(0,153,83,.18);box-shadow:0 0 80px rgba(0,153,83,.06)}
+.embed-wrap iframe{width:100%;height:520px;border:none;background:#0a0a0a}
+.embed-overlay{position:absolute;inset:0;background:rgba(0,8,20,.88);backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s,visibility .6s;z-index:2}
+.embed-overlay.loaded{opacity:0;visibility:hidden;pointer-events:none}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .tl-line{left:1.25rem}.tl-dot{left:1.25rem}
+  .dev-iphone{width:140px}
+  .hero-title{font-size:clamp(3rem,12vw,5rem)}
+  body{cursor:auto}#cursor,#cursorDot{display:none}
+  #trailCanvas{display:none}
+  .scene-num{font-size:7rem}
+  .embed-wrap iframe{height:380px}
+  .s-label{font-size:.7rem}
+}
+</style>
+</head>
+<body class="bg-nx-dark">
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="ld-particles" id="ldParticles"></div>
+  <div class="ld-logo" id="ldLogo">Nex<span>Store</span></div>
+  <div class="ld-ring" id="ldRing">
+    <svg width="90" height="90" viewBox="0 0 90 90">
+      <circle class="bg" cx="45" cy="45" r="36"/>
+      <circle class="fg" id="ldCircle" cx="45" cy="45" r="36"/>
+    </svg>
+    <div class="ld-pct" id="ldPct">000%</div>
+  </div>
+</div>
+
+<div id="scrollProgress"></div>
+<canvas id="trailCanvas"></canvas>
+<div id="flash"></div>
+<div class="noise"></div>
+<div id="cursor"></div>
+<div id="cursorDot"></div>
+<canvas id="threeCanvas"></canvas>
+
+<!-- ===================== MAIN ===================== -->
+<main id="smoothContent">
+
+<!-- HERO -->
+<section id="hero" class="relative min-h-screen flex items-center justify-center overflow-hidden px-4">
+  <div class="absolute w-[500px] h-[500px] rounded-full border border-nx-green/8 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 float-s pointer-events-none"></div>
+  <div class="absolute w-[700px] h-[700px] rounded-full border border-nx-primary/8 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 float-m pointer-events-none" style="animation-delay:-2s"></div>
+  <div class="absolute w-[950px] h-[950px] rounded-full border border-nx-green/4 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 float-s pointer-events-none" style="animation-delay:-4s"></div>
+  <div class="pulse-ring w-[300px] h-[300px] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
+  <div class="pulse-ring w-[300px] h-[300px] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" style="animation-delay:1s"></div>
+  <div class="pulse-ring w-[300px] h-[300px] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" style="animation-delay:2s"></div>
+
+  <div class="text-center relative z-10 max-w-5xl mx-auto">
+    <div class="s-label mb-6 hero-sub" style="transition-delay:0s">1-Week Capstone Sprint</div>
+    <h1 class="hero-title breathe-glow mb-8" id="heroTitle">
+      <span class="hero-char">N</span><span class="hero-char">e</span><span class="hero-char">x</span><span class="hero-char">S</span><span class="hero-char">t</span><span class="hero-char">o</span><span class="hero-char">r</span><span class="hero-char">e</span>
+    </h1>
+    <p class="text-lg md:text-xl text-white/70 font-light max-w-2xl mx-auto mb-10 hero-sub" style="transition-delay:.6s" id="heroSubText"></p>
+    <div class="flex flex-wrap gap-5 justify-center hero-sub" style="transition-delay:.9s">
+      <a href="https://zarakhushbakhat.github.io/NexStore_E-commerce-Website/" target="_blank" rel="noopener" class="group inline-flex items-center gap-3 bg-nx-green text-white text-sm font-bold uppercase tracking-wider px-9 py-4 rounded-full hover:shadow-[0_0_35px_rgba(0,153,83,.45)] transition-all duration-300 hover:scale-105 cursor-hover">
+        Launch Live Site
+        <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+      </a>
+      <a href="#overview" class="inline-flex items-center gap-3 border border-white/20 text-white/80 text-sm font-bold uppercase tracking-wider px-9 py-4 rounded-full hover:border-nx-green/50 hover:text-white hover:shadow-[0_0_30px_rgba(0,153,83,.12)] transition-all duration-300 cursor-hover">
+        Explore Story
+      </a>
+    </div>
+  </div>
+  <div class="scroll-ind" id="scrollInd">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- OVERVIEW -->
+<section id="overview" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">01</div>
+  <div class="max-w-6xl mx-auto">
+    <div class="neon-line mb-20 rv-up"></div>
+    <div class="grid md:grid-cols-2 gap-16 items-center">
+      <div>
+        <div class="s-label mb-6 rv-up">Scene 01 — Genesis</div>
+        <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight mb-6 rv-up" style="transition-delay:.1s">Project <span class="glow-green">Overview</span></h2>
+        <p class="text-white/80 font-light leading-relaxed text-lg mb-6 rv-up" style="transition-delay:.2s">
+          NexStore is a fully functional e-commerce platform — built entirely from scratch in <strong class="text-white font-semibold">just 7 days</strong>. No frameworks, no libraries, no shortcuts. Pure HTML, CSS, JavaScript, and Bootstrap.
+        </p>
+        <p class="text-white/80 font-light leading-relaxed text-lg rv-up" style="transition-delay:.3s">
+          From product browsing and filtering to a complete shopping cart with LocalStorage persistence — every feature was hand-crafted to deliver a seamless shopping experience.
+        </p>
+      </div>
+      <div class="rv-sc" style="transition-delay:.2s">
+        <div class="glass p-10 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-44 h-44 bg-nx-green/5 rounded-full blur-3xl"></div>
+          <div class="grid grid-cols-2 gap-8 relative z-10">
+            <div class="text-center"><div class="font-syne text-4xl md:text-5xl font-bold glow-green counter" data-target="50">0</div><div class="text-white/60 text-sm uppercase tracking-wider mt-2 font-medium">Products</div></div>
+            <div class="text-center"><div class="font-syne text-4xl md:text-5xl font-bold glow-green counter" data-target="6">0</div><div class="text-white/60 text-sm uppercase tracking-wider mt-2 font-medium">Categories</div></div>
+            <div class="text-center"><div class="font-syne text-4xl md:text-5xl font-bold glow-green counter" data-target="15">0</div><div class="text-white/60 text-sm uppercase tracking-wider mt-2 font-medium">Pages</div></div>
+            <div class="text-center"><div class="font-syne text-4xl md:text-5xl font-bold glow-green counter" data-target="7">0</div><div class="text-white/60 text-sm uppercase tracking-wider mt-2 font-medium">Days</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">02</div>
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-20">
+      <div class="s-label justify-center mb-6 rv-up">Scene 02 — Arsenal</div>
+      <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight rv-up" style="transition-delay:.1s">Key <span class="glow-green">Features</span></h2>
+    </div>
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="glass tilt-card p-8 rv-up cursor-hover" style="transition-delay:.05s"><div class="w-12 h-12 rounded-xl bg-nx-green/10 flex items-center justify-center mb-5"><svg class="w-6 h-6 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zm0 9.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zm0 9.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25a2.25 2.25 0 01-2.25-2.25v-2.25z"/></svg></div><h3 class="font-syne text-xl font-semibold mb-3">Product Catalog</h3><p class="text-white/70 text-base leading-relaxed font-light">Browse 50+ products across 6 categories with dynamic grid layout and responsive cards.</p></div>
+      <div class="glass tilt-card p-8 rv-up cursor-hover" style="transition-delay:.1s"><div class="w-12 h-12 rounded-xl bg-nx-green/10 flex items-center justify-center mb-5"><svg class="w-6 h-6 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg></div><h3 class="font-syne text-xl font-semibold mb-3">Search & Filter</h3><p class="text-white/70 text-base leading-relaxed font-light">Real-time search with category filtering, price sorting, and instant results.</p></div>
+      <div class="glass tilt-card p-8 rv-up cursor-hover" style="transition-delay:.15s"><div class="w-12 h-12 rounded-xl bg-nx-green/10 flex items-center justify-center mb-5"><svg class="w-6 h-6 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"/></svg></div><h3 class="font-syne text-xl font-semibold mb-3">Shopping Cart</h3><p class="text-white/70 text-base leading-relaxed font-light">Full cart with add, remove, quantity controls, and real-time price calculation.</p></div>
+      <div class="glass tilt-card p-8 rv-up cursor-hover" style="transition-delay:.2s"><div class="w-12 h-12 rounded-xl bg-nx-green/10 flex items-center justify-center mb-5"><svg class="w-6 h-6 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg></div><h3 class="font-syne text-xl font-semibold mb-3">LocalStorage</h3><p class="text-white/70 text-base leading-relaxed font-light">Cart persists across sessions — no backend, no database, pure browser storage.</p></div>
+      <div class="glass tilt-card p-8 rv-up cursor-hover" style="transition-delay:.25s"><div class="w-12 h-12 rounded-xl bg-nx-green/10 flex items-center justify-center mb-5"><svg class="w-6 h-6 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/></svg></div><h3 class="font-syne text-xl font-semibold mb-3">Fully Responsive</h3><p class="text-white/70 text-base leading-relaxed font-light">Optimized for mobile, tablet, and desktop with fluid layouts and adaptive nav.</p></div>
+      <div class="glass tilt-card p-8 rv-up cursor-hover" style="transition-delay:.3s"><div class="w-12 h-12 rounded-xl bg-nx-green/10 flex items-center justify-center mb-5"><svg class="w-6 h-6 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg></div><h3 class="font-syne text-xl font-semibold mb-3">Secure Checkout</h3><p class="text-white/70 text-base leading-relaxed font-light">Complete checkout with form validation, order summary, and confirmation.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section id="tech" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">03</div>
+  <div class="max-w-5xl mx-auto">
+    <div class="text-center mb-20">
+      <div class="s-label justify-center mb-6 rv-up">Scene 03 — The Stack</div>
+      <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight rv-up" style="transition-delay:.1s">Technology <span class="glow-green">Stack</span></h2>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-7">
+      <div class="holo-card rv-up cursor-hover" style="transition-delay:.05s">
+        <div class="skill-ring mb-4"><svg width="100" height="100" viewBox="0 0 100 100"><circle class="sr-bg" cx="50" cy="50" r="42"/><circle class="sr-fg" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89" data-pct="95"/></svg><div class="sr-val">95%</div></div>
+        <div class="font-syne font-bold text-lg">HTML5</div><div class="text-white/55 text-sm mt-1">Semantic Structure</div>
+      </div>
+      <div class="holo-card rv-up cursor-hover" style="transition-delay:.1s">
+        <div class="skill-ring mb-4"><svg width="100" height="100" viewBox="0 0 100 100"><circle class="sr-bg" cx="50" cy="50" r="42"/><circle class="sr-fg" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89" data-pct="90"/></svg><div class="sr-val">90%</div></div>
+        <div class="font-syne font-bold text-lg">CSS3</div><div class="text-white/55 text-sm mt-1">Custom Styling</div>
+      </div>
+      <div class="holo-card rv-up cursor-hover" style="transition-delay:.15s">
+        <div class="skill-ring mb-4"><svg width="100" height="100" viewBox="0 0 100 100"><circle class="sr-bg" cx="50" cy="50" r="42"/><circle class="sr-fg" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89" data-pct="88"/></svg><div class="sr-val">88%</div></div>
+        <div class="font-syne font-bold text-lg">JavaScript</div><div class="text-white/55 text-sm mt-1">ES6+ Logic</div>
+      </div>
+      <div class="holo-card rv-up cursor-hover" style="transition-delay:.2s">
+        <div class="skill-ring mb-4"><svg width="100" height="100" viewBox="0 0 100 100"><circle class="sr-bg" cx="50" cy="50" r="42"/><circle class="sr-fg" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89" data-pct="85"/></svg><div class="sr-val">85%</div></div>
+        <div class="font-syne font-bold text-lg">Bootstrap 5</div><div class="text-white/55 text-sm mt-1">Responsive Grid</div>
+      </div>
+      <div class="holo-card rv-up cursor-hover" style="transition-delay:.25s">
+        <div class="skill-ring mb-4"><svg width="100" height="100" viewBox="0 0 100 100"><circle class="sr-bg" cx="50" cy="50" r="42"/><circle class="sr-fg" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89" data-pct="80"/></svg><div class="sr-val">80%</div></div>
+        <div class="font-syne font-bold text-lg">LocalStorage</div><div class="text-white/55 text-sm mt-1">Data Persistence</div>
+      </div>
+      <div class="holo-card rv-up cursor-hover" style="transition-delay:.3s">
+        <div class="skill-ring mb-4"><svg width="100" height="100" viewBox="0 0 100 100"><circle class="sr-bg" cx="50" cy="50" r="42"/><circle class="sr-fg" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89" data-pct="82"/></svg><div class="sr-val">82%</div></div>
+        <div class="font-syne font-bold text-lg">GitHub Pages</div><div class="text-white/55 text-sm mt-1">Deployment</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CODE SHOWCASE -->
+<section id="code" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">04</div>
+  <div class="max-w-4xl mx-auto">
+    <div class="text-center mb-20">
+      <div class="s-label justify-center mb-6 rv-up">Scene 04 — Under The Hood</div>
+      <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight rv-up" style="transition-delay:.1s">The <span class="glow-green">Code</span></h2>
+    </div>
+    <div class="code-block rv-up" style="transition-delay:.1s">
+      <div class="code-header"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#febc2e"></div><div class="code-dot" style="background:#28c840"></div><span class="text-white/30 text-sm ml-3 font-medium">cart.js — Add to Cart Logic</span></div>
+      <div class="code-body" id="codeContent"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CHALLENGES -->
+<section id="challenges" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">05</div>
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-20">
+      <div class="s-label justify-center mb-6 rv-up">Scene 05 — The Crucible</div>
+      <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight rv-up" style="transition-delay:.1s">Challenges & <span class="glow-green">Solutions</span></h2>
+    </div>
+    <div class="space-y-7">
+      <div class="glass tilt-card p-8 md:p-10 rv-up cursor-hover" style="transition-delay:.05s">
+        <div class="flex items-start gap-6">
+          <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-500/10 border border-red-500/25 flex items-center justify-center text-red-400 font-syne font-bold text-sm">01</div>
+          <div><h3 class="font-syne text-xl font-semibold mb-3">State Without Frameworks</h3><p class="text-white/75 text-base leading-relaxed font-light mb-3">Managing cart state, product data, and UI updates across 15+ pages without React or Vue.</p><div class="flex items-center gap-2 text-nx-green text-sm font-medium"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Custom event system with LocalStorage as single source of truth</div></div>
+        </div>
+      </div>
+      <div class="glass tilt-card p-8 md:p-10 rv-up cursor-hover" style="transition-delay:.12s">
+        <div class="flex items-start gap-6">
+          <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-500/10 border border-red-500/25 flex items-center justify-center text-red-400 font-syne font-bold text-sm">02</div>
+          <div><h3 class="font-syne text-xl font-semibold mb-3">LocalStorage Limitations</h3><p class="text-white/75 text-base leading-relaxed font-light mb-3">Browser storage has a ~5MB limit — risking data loss with large catalogs.</p><div class="flex items-center gap-2 text-nx-green text-sm font-medium"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Selective storage — only cart items, not the full product catalog</div></div>
+        </div>
+      </div>
+      <div class="glass tilt-card p-8 md:p-10 rv-up cursor-hover" style="transition-delay:.19s">
+        <div class="flex items-start gap-6">
+          <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-500/10 border border-red-500/25 flex items-center justify-center text-red-400 font-syne font-bold text-sm">03</div>
+          <div><h3 class="font-syne text-xl font-semibold mb-3">7-Day Time Pressure</h3><p class="text-white/75 text-base leading-relaxed font-light mb-3">Planning, designing, building, testing, and deploying a complete e-commerce site in one week.</p><div class="flex items-center gap-2 text-nx-green text-sm font-medium"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Strict daily milestones — feature-complete by Day 5, polish Days 6-7</div></div>
+        </div>
+      </div>
+      <div class="glass tilt-card p-8 md:p-10 rv-up cursor-hover" style="transition-delay:.26s">
+        <div class="flex items-start gap-6">
+          <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-500/10 border border-red-500/25 flex items-center justify-center text-red-400 font-syne font-bold text-sm">04</div>
+          <div><h3 class="font-syne text-xl font-semibold mb-3">Performance Without Build Tools</h3><p class="text-white/75 text-base leading-relaxed font-light mb-3">No Webpack, no Vite — every optimization had to be manual.</p><div class="flex items-center gap-2 text-nx-green text-sm font-medium"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Lazy images, minified CSS, deferred scripts, optimized fonts</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE DEMO -->
+<section id="live" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">06</div>
+  <div class="max-w-5xl mx-auto">
+    <div class="text-center mb-20">
+      <div class="s-label justify-center mb-6 rv-up">Scene 06 — Live Transmission</div>
+      <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight mb-5 rv-up" style="transition-delay:.1s">The Real <span class="glow-green">NexStore</span></h2>
+      <p class="text-white/75 font-light text-lg rv-up" style="transition-delay:.15s">Not a mockup. Not a screenshot. The actual live site running in real-time.</p>
+    </div>
+    <div class="embed-wrap rv-sc" style="transition-delay:.1s">
+      <div class="embed-overlay" id="embedOverlay">
+        <div class="text-center">
+          <div class="w-20 h-20 rounded-2xl bg-nx-green/10 border border-nx-green/25 flex items-center justify-center mx-auto mb-6">
+            <svg class="w-10 h-10 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"/></svg>
+          </div>
+          <p class="text-white/70 text-base mb-6 font-medium">Click to connect to the live NexStore server</p>
+          <button id="embedBtn" class="inline-flex items-center gap-3 bg-nx-green text-white text-sm font-bold uppercase tracking-wider px-9 py-4 rounded-full hover:shadow-[0_0_35px_rgba(0,153,83,.45)] transition-all duration-300 hover:scale-105 cursor-hover">
+            Initialize Connection
+          </button>
+        </div>
+      </div>
+      <iframe id="liveFrame" src="" loading="lazy" title="NexStore Live"></iframe>
+    </div>
+    <div class="flex justify-center mt-10 rv-up" style="transition-delay:.2s">
+      <a href="https://zarakhushbakhat.github.io/NexStore_E-commerce-Website/" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-nx-green text-sm font-bold uppercase tracking-wider hover:underline cursor-hover">
+        Open in new tab
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">07</div>
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-20">
+      <div class="s-label justify-center mb-6 rv-up">Scene 07 — Visual Record</div>
+      <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight rv-up" style="transition-delay:.1s">Project <span class="glow-green">Gallery</span></h2>
+    </div>
+    <div class="flex justify-center mb-10 rv-sc" style="transition-delay:.1s">
+      <div class="dev-mac float-s">
+        <img src="ss/Screenshot (27).png" alt="NexStore Homepage Banner" loading="lazy" onerror="this.src='https://picsum.photos/seed/nexhome/1200/750.jpg'">
+      </div>
+    </div>
+    <p class="text-center text-white/60 text-base mb-24 rv-up font-medium">Homepage — Hero banner with featured categories and navigation</p>
+    <div class="flex flex-col md:flex-row items-center justify-center gap-12 md:gap-20 mb-24">
+      <div class="rv-l" style="transition-delay:.12s">
+        <div class="dev-iphone float-m">
+          <img src="ss/Screenshot (23).png" alt="Products" loading="lazy" onerror="this.src='https://picsum.photos/seed/nexprod/450/975.jpg'">
+        </div>
+        <p class="text-center text-white/60 text-base mt-6 font-medium">Product View</p>
+      </div>
+      <div class="rv-r" style="transition-delay:.18s">
+        <div class="dev-mon float-s" style="animation-delay:-1.5s">
+          <img src="ss/Screenshot (25).png" alt="Shop Page" loading="lazy" onerror="this.src='https://picsum.photos/seed/nexshop/1300/730.jpg'">
+        </div>
+        <p class="text-center text-white/60 text-base mt-8 font-medium">Shop Collection</p>
+      </div>
+    </div>
+    <div class="flex justify-center rv-sc" style="transition-delay:.1s">
+      <div class="dev-mac float-m" style="animation-delay:-2s">
+        <img src="ss/Screenshot (26).png" alt="Checkout" loading="lazy" onerror="this.src='https://picsum.photos/seed/nexcheck/1200/750.jpg'">
+      </div>
+    </div>
+    <p class="text-center text-white/60 text-base mt-8 rv-up font-medium">Product details — Image gallery, descriptions, add to cart</p>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">08</div>
+  <div class="max-w-4xl mx-auto">
+    <div class="text-center mb-20">
+      <div class="s-label justify-center mb-6 rv-up">Scene 08 — The Sprint</div>
+      <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight rv-up" style="transition-delay:.1s">7-Day <span class="glow-green">Timeline</span></h2>
+      <p class="text-white/70 font-light mt-4 text-lg rv-up" style="transition-delay:.15s">One week. One developer. Zero shortcuts.</p>
+    </div>
+    <div class="relative">
+      <div class="tl-line"></div>
+      <div class="relative flex flex-col md:flex-row items-center mb-20"><div class="tl-dot" style="top:1.5rem"></div><div class="md:w-1/2 md:pr-16 md:text-right mb-6 md:mb-0 rv-l"><div class="glass tilt-card p-8 cursor-hover"><div class="flex items-center gap-3 md:justify-end mb-3"><span class="text-nx-green font-syne text-sm font-bold tracking-wider uppercase">Day 01</span><span class="text-white/50 text-sm">— Monday</span></div><h3 class="font-syne text-xl font-semibold mb-3">Research & Planning</h3><p class="text-white/75 text-base font-light leading-relaxed">Competitive analysis, wireframing, color palette finalization, typography system, and architecture planning.</p></div></div><div class="md:w-1/2"></div></div>
+      <div class="relative flex flex-col md:flex-row items-center mb-20"><div class="tl-dot" style="top:1.5rem"></div><div class="md:w-1/2"></div><div class="md:w-1/2 md:pl-16 rv-r"><div class="glass tilt-card p-8 cursor-hover"><div class="flex items-center gap-3 mb-3"><span class="text-nx-green font-syne text-sm font-bold tracking-wider uppercase">Day 02</span><span class="text-white/50 text-sm">— Tuesday</span></div><h3 class="font-syne text-xl font-semibold mb-3">HTML Structure & Navigation</h3><p class="text-white/75 text-base font-light leading-relaxed">Built all 15 page structures, navbar, footer, breadcrumb system, and semantic HTML layout.</p></div></div></div>
+      <div class="relative flex flex-col md:flex-row items-center mb-20"><div class="tl-dot" style="top:1.5rem"></div><div class="md:w-1/2 md:pr-16 md:text-right mb-6 md:mb-0 rv-l"><div class="glass tilt-card p-8 cursor-hover"><div class="flex items-center gap-3 md:justify-end mb-3"><span class="text-nx-green font-syne text-sm font-bold tracking-wider uppercase">Day 03</span><span class="text-white/50 text-sm">— Wednesday</span></div><h3 class="font-syne text-xl font-semibold mb-3">CSS Styling & Responsive Design</h3><p class="text-white/75 text-base font-light leading-relaxed">Complete visual design, Bootstrap integration, mobile-first responsive layouts, and component styling.</p></div></div><div class="md:w-1/2"></div></div>
+      <div class="relative flex flex-col md:flex-row items-center mb-20"><div class="tl-dot" style="top:1.5rem"></div><div class="md:w-1/2"></div><div class="md:w-1/2 md:pl-16 rv-r"><div class="glass tilt-card p-8 cursor-hover"><div class="flex items-center gap-3 mb-3"><span class="text-nx-green font-syne text-sm font-bold tracking-wider uppercase">Day 04</span><span class="text-white/50 text-sm">— Thursday</span></div><h3 class="font-syne text-xl font-semibold mb-3">JavaScript Core Logic</h3><p class="text-white/75 text-base font-light leading-relaxed">Product data, dynamic rendering, search/filter engine, and product detail page interactivity.</p></div></div></div>
+      <div class="relative flex flex-col md:flex-row items-center mb-20"><div class="tl-dot" style="top:1.5rem"></div><div class="md:w-1/2 md:pr-16 md:text-right mb-6 md:mb-0 rv-l"><div class="glass tilt-card p-8 cursor-hover"><div class="flex items-center gap-3 md:justify-end mb-3"><span class="text-nx-green font-syne text-sm font-bold tracking-wider uppercase">Day 05</span><span class="text-white/50 text-sm">— Friday</span></div><h3 class="font-syne text-xl font-semibold mb-3">Cart, Checkout & LocalStorage</h3><p class="text-white/75 text-base font-light leading-relaxed">Full shopping cart system, checkout form with validation, order confirmation, and LocalStorage persistence.</p></div></div><div class="md:w-1/2"></div></div>
+      <div class="relative flex flex-col md:flex-row items-center mb-20"><div class="tl-dot" style="top:1.5rem"></div><div class="md:w-1/2"></div><div class="md:w-1/2 md:pl-16 rv-r"><div class="glass tilt-card p-8 cursor-hover"><div class="flex items-center gap-3 mb-3"><span class="text-nx-green font-syne text-sm font-bold tracking-wider uppercase">Day 06</span><span class="text-white/50 text-sm">— Saturday</span></div><h3 class="font-syne text-xl font-semibold mb-3">Testing & Bug Fixes</h3><p class="text-white/75 text-base font-light leading-relaxed">Cross-browser testing, edge case handling, performance optimization, and UI polish passes.</p></div></div></div>
+      <div class="relative flex flex-col md:flex-row items-center"><div class="tl-dot" style="top:1.5rem"></div><div class="md:w-1/2 md:pr-16 md:text-right mb-6 md:mb-0 rv-l"><div class="glass tilt-card p-8 cursor-hover border-nx-green/30"><div class="flex items-center gap-3 md:justify-end mb-3"><span class="text-nx-green font-syne text-sm font-bold tracking-wider uppercase">Day 07</span><span class="text-white/50 text-sm">— Sunday</span></div><h3 class="font-syne text-xl font-semibold mb-3">Launch Day 🚀</h3><p class="text-white/75 text-base font-light leading-relaxed">Final QA, GitHub repository setup, GitHub Pages deployment, and going live to the world.</p></div></div><div class="md:w-1/2"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- REFLECTION -->
+<section id="reflection" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">09</div>
+  <div class="max-w-4xl mx-auto">
+    <div class="text-center mb-16">
+      <div class="s-label justify-center mb-6 rv-up">Scene 09 — The Insight</div>
+      <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight rv-up" style="transition-delay:.1s">My <span class="glow-green">Reflection</span></h2>
+    </div>
+    <div class="ref-panel p-10 md:p-14 rv-sc" style="transition-delay:.15s">
+      <div class="relative z-10 space-y-7">
+        <p class="text-white/85 font-light leading-relaxed text-lg md:text-xl ref-line" style="opacity:0">Building NexStore from scratch in a single week was the most intense yet rewarding experience of my learning journey. It pushed me beyond tutorials and into real engineering.</p>
+        <p class="text-white/85 font-light leading-relaxed text-lg md:text-xl ref-line" style="opacity:0">I learned that true understanding comes from building without crutches — no React, no Node, no shortcuts. Just the raw web platform, and the discipline to architect something meaningful with it.</p>
+        <p class="text-white/85 font-light leading-relaxed text-lg md:text-xl ref-line" style="opacity:0">The hardest part wasn't writing the code — it was designing systems that scale. Managing state across 15 pages without a framework, keeping the UX consistent, and ensuring everything worked on a 4-year-old phone.</p>
+        <p class="text-white/85 font-light leading-relaxed text-lg md:text-xl ref-line" style="opacity:0">This project taught me that constraints breed creativity, and that the best way to learn a technology is to build something real with it — under pressure, with a deadline, and with stakes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FUTURE -->
+<section id="future" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">10</div>
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-20">
+      <div class="s-label justify-center mb-6 rv-up">Scene 10 — The Horizon</div>
+      <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight rv-up" style="transition-delay:.1s">Future <span class="glow-green">Evolution</span></h2>
+    </div>
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="glass tilt-card p-7 text-center rv-up cursor-hover" style="transition-delay:.05s"><div class="w-14 h-14 mx-auto rounded-2xl bg-nx-green/10 flex items-center justify-center mb-5"><svg class="w-7 h-7 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 01-3-3m3 3a3 3 0 100 6h13.5a3 3 0 100-6m-16.5-3a3 3 0 013-3h13.5a3 3 0 013 3m-19.5 0a4.5 4.5 0 01.9-2.7L5.737 5.1a3.375 3.375 0 012.7-1.35h7.126c1.062 0 2.062.5 2.7 1.35l2.587 3.45a4.5 4.5 0 01.9 2.7m0 0a3 3 0 01-3 3m0 3h.008v.008h-.008v-.008zm0-6h.008v.008h-.008v-.008zm-3 6h.008v.008h-.008v-.008zm0-6h.008v.008h-.008v-.008z"/></svg></div><h3 class="font-syne font-bold text-lg mb-2">Backend API</h3><p class="text-white/60 text-sm font-light">Node.js + MongoDB for real data</p></div>
+      <div class="glass tilt-card p-7 text-center rv-up cursor-hover" style="transition-delay:.1s"><div class="w-14 h-14 mx-auto rounded-2xl bg-nx-green/10 flex items-center justify-center mb-5"><svg class="w-7 h-7 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"/></svg></div><h3 class="font-syne font-bold text-lg mb-2">Stripe Payments</h3><p class="text-white/60 text-sm font-light">Real transaction processing</p></div>
+      <div class="glass tilt-card p-7 text-center rv-up cursor-hover" style="transition-delay:.15s"><div class="w-14 h-14 mx-auto rounded-2xl bg-nx-green/10 flex items-center justify-center mb-5"><svg class="w-7 h-7 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg></div><h3 class="font-syne font-bold text-lg mb-2">User Auth</h3><p class="text-white/60 text-sm font-light">Login, signup, profiles</p></div>
+      <div class="glass tilt-card p-7 text-center rv-up cursor-hover" style="transition-delay:.2s"><div class="w-14 h-14 mx-auto rounded-2xl bg-nx-green/10 flex items-center justify-center mb-5"><svg class="w-7 h-7 text-nx-green" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/></svg></div><h3 class="font-syne font-bold text-lg mb-2">PWA</h3><p class="text-white/60 text-sm font-light">Offline & installable</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="relative py-32 md:py-40 px-4 overflow-hidden">
+  <div class="scene-num">11</div>
+  <div class="max-w-2xl mx-auto">
+    <div class="text-center mb-16">
+      <div class="s-label justify-center mb-6 rv-up">Scene 11 — Transmission</div>
+      <h2 class="font-syne text-4xl md:text-6xl font-bold tracking-tight rv-up" style="transition-delay:.1s">Open <span class="glow-green">Channel</span></h2>
+      <p class="text-white/75 font-light mt-4 text-lg rv-up" style="transition-delay:.15s">Initiate communication sequence</p>
+    </div>
+    <div class="terminal p-9 md:p-12 rv-sc" style="transition-delay:.15s">
+      <div class="scan-line"></div>
+      <div class="flex items-center gap-2.5 mb-8"><div class="w-3 h-3 rounded-full bg-red-500/60"></div><div class="w-3 h-3 rounded-full bg-yellow-500/60"></div><div class="w-3 h-3 rounded-full bg-green-500/60"></div><span class="text-white/25 text-sm ml-3 font-mono">nexstore@terminal ~ </span></div>
+      <form class="space-y-5" onsubmit="event.preventDefault()">
+        <div><label class="text-white/50 text-sm uppercase tracking-wider mb-2 block font-medium">Identifier</label><input type="text" class="t-input cursor-hover" placeholder="Your name"></div>
+        <div><label class="text-white/50 text-sm uppercase tracking-wider mb-2 block font-medium">Frequency</label><input type="email" class="t-input cursor-hover" placeholder="your@email.com"></div>
+        <div><label class="text-white/50 text-sm uppercase tracking-wider mb-2 block font-medium">Transmission</label><textarea class="t-input cursor-hover" rows="4" placeholder="Your message..." style="resize:none"></textarea></div>
+        <button type="submit" class="w-full bg-nx-green text-white text-sm font-bold uppercase tracking-wider py-4 rounded-xl hover:shadow-[0_0_35px_rgba(0,153,83,.45)] transition-all duration-300 hover:scale-[1.02] cursor-hover">Transmit Message</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="relative py-16 px-4 border-t border-white/8">
+  <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+    <div class="font-syne font-bold text-2xl">Nex<span class="text-nx-green">Store</span></div>
+    <p class="text-white/40 text-sm tracking-wider uppercase font-medium">Cinematic Portfolio — 1-Week Capstone Sprint</p>
+    <div class="flex gap-4">
+      <a href="https://zarakhushbakhat.github.io/NexStore_E-commerce-Website/" target="_blank" rel="noopener" class="w-10 h-10 rounded-full border border-white/15 flex items-center justify-center hover:border-nx-green/50 hover:text-nx-green transition-all cursor-hover" title="Live Site">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+      </a>
+      <a href="#" class="w-10 h-10 rounded-full border border-white/15 flex items-center justify-center hover:border-nx-green/50 hover:text-nx-green transition-all cursor-hover" title="GitHub">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+      </a>
+    </div>
+  </div>
+</footer>
+
+</main>
+
+<!-- ===================== SCRIPTS ===================== -->
+<script>
+window.cinematicState={scrollProgress:0,mouseX:0,mouseY:0};
+
+// === LOADER ===
+(function(){
+  const pp=document.getElementById('ldParticles');
+  for(let i=0;i<25;i++){const p=document.createElement('div');p.className='ld-p';p.style.left=Math.random()*100+'%';p.style.top=(55+Math.random()*45)+'%';p.style.animationDelay=Math.random()*3+'s';p.style.animationDuration=(2+Math.random()*3)+'s';pp.appendChild(p)}
+  const logo=document.getElementById('ldLogo'),ring=document.getElementById('ldRing'),circle=document.getElementById('ldCircle'),pct=document.getElementById('ldPct'),flash=document.getElementById('flash'),circumference=2*Math.PI*36;
+  circle.style.strokeDasharray=circumference;
+  const tl=gsap.timeline();
+  tl.to(logo,{opacity:1,scale:1,duration:1,ease:'power3.out'})
+    .to(ring,{opacity:1,duration:.4},'-=.3')
+    .to({p:0},{p:1,duration:2.8,ease:'power2.inOut',onUpdate:function(){const v=this.targets()[0].p;circle.style.strokeDashoffset=circumference*(1-v);pct.textContent=String(Math.round(v*100)).padStart(3,'0')+'%'}})
+    .to(logo,{className:'+=ld-glitch',duration:.08}).to(logo,{className:'-=ld-glitch',duration:.08})
+    .to(logo,{className:'+=ld-glitch',duration:.06}).to(logo,{className:'-=ld-glitch',duration:.06})
+    .to(flash,{opacity:.7,duration:.12}).to(flash,{opacity:0,duration:.5})
+    .to(logo,{scale:1.4,opacity:0,duration:.5,ease:'power3.in'},'-=.4')
+    .to([ring,pp],{opacity:0,duration:.25},'-=.4')
+    .add(()=>{document.getElementById('loader').classList.add('done');initHero()});
+})();
+
+// === HERO ===
+function initHero(){
+  gsap.to('.hero-char',{opacity:1,y:0,rotateX:0,duration:.7,stagger:.05,ease:'power3.out'});
+  gsap.to('.hero-sub',{opacity:1,y:0,duration:.9,stagger:.15,delay:.4,ease:'power2.out'});
+  gsap.to('#scrollInd',{opacity:1,duration:1,delay:1.2});
+  const text='A next-generation cinematic showcase of my e-commerce capstone — built in just 7 days with pure HTML, CSS & JavaScript.';
+  const el=document.getElementById('heroSubText');let i=0;
+  function typeChar(){if(i<text.length){el.innerHTML=text.substring(0,i+1)+'<span class="typing-cursor"></span>';i++;setTimeout(typeChar,22)}else{setTimeout(()=>{const c=el.querySelector('.typing-cursor');if(c)c.remove()},2000)}}
+  setTimeout(typeChar,1200);
+}
+
+// === CURSOR ===
+const cursor=document.getElementById('cursor'),dot=document.getElementById('cursorDot');
+let cx=0,cy=0,dx=0,dy=0;
+document.addEventListener('mousemove',e=>{dx=e.clientX;dy=e.clientY;dot.style.left=dx+'px';dot.style.top=dy+'px';window.cinematicState.mouseX=(e.clientX/window.innerWidth-.5)*2;window.cinematicState.mouseY=(e.clientY/window.innerHeight-.5)*2});
+(function animCursor(){cx+=(dx-cx)*.12;cy+=(dy-cy)*.12;cursor.style.left=cx+'px';cursor.style.top=cy+'px';requestAnimationFrame(animCursor)})();
+document.querySelectorAll('a,button,.cursor-hover,.tilt-card,.holo-card,.t-input').forEach(el=>{el.addEventListener('mouseenter',()=>cursor.classList.add('hover'));el.addEventListener('mouseleave',()=>cursor.classList.remove('hover'))});
+
+// === MOUSE TRAIL ===
+(function(){
+  const c=document.getElementById('trailCanvas'),ctx=c.getContext('2d');c.width=window.innerWidth;c.height=window.innerHeight;
+  const trails=[];const maxTrail=30;
+  document.addEventListener('mousemove',e=>{trails.push({x:e.clientX,y:e.clientY,life:1});if(trails.length>maxTrail)trails.shift()});
+  function drawTrail(){ctx.clearRect(0,0,c.width,c.height);for(let i=trails.length-1;i>=0;i--){const t=trails[i];t.life-=.03;if(t.life<=0){trails.splice(i,1);continue}ctx.beginPath();ctx.arc(t.x,t.y,3*t.life,0,Math.PI*2);ctx.fillStyle=`rgba(0,153,83,${t.life*.3})`;ctx.fill();ctx.beginPath();ctx.arc(t.x,t.y,8*t.life,0,Math.PI*2);ctx.fillStyle=`rgba(0,153,83,${t.life*.08})`;ctx.fill()}requestAnimationFrame(drawTrail)}
+  drawTrail();window.addEventListener('resize',()=>{c.width=window.innerWidth;c.height=window.innerHeight});
+})();
+
+// === SCROLL PROGRESS ===
+const progBar=document.getElementById('scrollProgress');
+
+// === LENIS ===
+const lenis=new Lenis({duration:1.2,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smooth:true});
+lenis.on('scroll',e=>{window.cinematicState.scrollProgress=e.progress;progBar.style.width=(e.progress*100)+'%';ScrollTrigger.update()});
+gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+
+// === SCROLL TRIGGER ===
+gsap.registerPlugin(ScrollTrigger);
+function revealSel(sel,props){document.querySelectorAll(sel).forEach(el=>{gsap.to(el,{opacity:1,...props,duration:1,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 85%',toggleActions:'play none none none'},delay:parseFloat(el.style.transitionDelay)||0})})}
+revealSel('.rv-up',{y:0});revealSel('.rv-l',{x:0});revealSel('.rv-r',{x:0});revealSel('.rv-sc',{scale:1});
+
+// Hero parallax
+gsap.to('#heroTitle',{scale:.65,opacity:0,y:-80,scrollTrigger:{trigger:'#hero',start:'top top',end:'bottom top',scrub:1}});
+gsap.to('#scrollInd',{opacity:0,y:20,scrollTrigger:{trigger:'#hero',start:'8% top',end:'18% top',scrub:1}});
+
+// Scene flash transitions
+document.querySelectorAll('.scene-num').forEach(num=>{ScrollTrigger.create({trigger:num,start:'top 80%',onEnter:()=>{const flash=document.getElementById('flash');gsap.timeline().to(flash,{opacity:.15,duration:.1}).to(flash,{opacity:0,duration:.4})},once:true})});
+
+// Counters
+document.querySelectorAll('.counter').forEach(c=>{const t=parseInt(c.dataset.target);ScrollTrigger.create({trigger:c,start:'top 85%',onEnter:()=>{gsap.to({v:0},{v:t,duration:2,ease:'power2.out',onUpdate:function(){c.textContent=Math.round(this.targets()[0].v)+'+'}})},once:true})});
+
+// Skill rings
+document.querySelectorAll('.sr-fg').forEach(ring=>{const pct=parseInt(ring.dataset.pct);const circ=2*Math.PI*42;ring.style.strokeDasharray=circ;ring.style.strokeDashoffset=circ;ScrollTrigger.create({trigger:ring,start:'top 85%',onEnter:()=>{gsap.to(ring,{strokeDashoffset:circ*(1-pct/100),duration:1.5,ease:'power2.out'})},once:true})});
+
+// Reflection lines
+document.querySelectorAll('.ref-line').forEach((l,i)=>{ScrollTrigger.create({trigger:l,start:'top 88%',onEnter:()=>{gsap.to(l,{opacity:1,duration:.9,delay:i*.18,ease:'power2.out'})},once:true})});
+
+// Code
+(function(){
+  const code=`<span class="cc">// NexStore — Add to Cart Function</span>
+<span class="ck">function</span> <span class="cf">addToCart</span>(<span class="cp">productId</span>) {
+  <span class="ck">const</span> product = <span class="cf">findProduct</span>(<span class="cp">productId</span>);
+  <span class="ck">let</span> cart = <span class="cf">getCart</span>();
+
+  <span class="ck">const</span> existing = cart.<span class="cf">find</span>(
+    <span class="cp">item</span> <span class="ck">=></span> item.id === <span class="cp">productId</span>
+  );
+
+  <span class="ck">if</span> (existing) {
+    existing.<span class="cp">quantity</span>++;
+  } <span class="ck">else</span> {
+    cart.<span class="cf">push</span>({
+      ...product,
+      <span class="cp">quantity</span>: <span class="cn">1</span>
+    });
+  }
+
+  <span class="cc">// Persist to LocalStorage</span>
+  localStorage.<span class="cf">setItem</span>(
+    <span class="cs">'nexstore_cart'</span>,
+    <span class="cf">JSON</span>.<span class="cf">stringify</span>(cart)
+  );
+
+  <span class="cf">updateCartUI</span>(cart);
+  <span class="cf">showNotification</span>(<span class="cs">'Added to cart!'</span>);
+}`;
+  document.getElementById('codeContent').innerHTML=code;
+  ScrollTrigger.create({trigger:'#codeContent',start:'top 80%',onEnter:()=>{const el=document.getElementById('codeContent');el.style.opacity='0';el.style.transform='translateY(10px)';gsap.to(el,{opacity:1,y:0,duration:1,ease:'power2.out'})},once:true});
+})();
+
+// Tilt cards
+document.querySelectorAll('.tilt-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{const r=card.getBoundingClientRect();const x=e.clientX-r.left;const y=e.clientY-r.top;const rx=((y-r.height/2)/(r.height/2))*-5;const ry=((x-r.width/2)/(r.width/2))*5;card.style.transform=`perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg) scale3d(1.015,1.015,1.015)`});
+  card.addEventListener('mouseleave',()=>{card.style.transform='perspective(800px) rotateX(0) rotateY(0) scale3d(1,1,1)';card.style.transition='transform .5s cubic-bezier(.25,.46,.45,.94)'});
+  card.addEventListener('mouseenter',()=>{card.style.transition='transform .1s ease-out'});
+});
+
+// Live embed
+document.getElementById('embedBtn').addEventListener('click',()=>{
+  const overlay=document.getElementById('embedOverlay');const flash=document.getElementById('flash');
+  gsap.timeline().to(flash,{opacity:.5,duration:.1}).to(flash,{opacity:0,duration:.5}).add(()=>{overlay.classList.add('loaded');document.getElementById('liveFrame').src='https://zarakhushbakhat.github.io/NexStore_E-commerce-Website/'});
+});
+
+// Smooth anchors
+document.querySelectorAll('a[href^="#"]').forEach(a=>{a.addEventListener('click',e=>{e.preventDefault();const t=document.querySelector(a.getAttribute('href'));if(t)lenis.scrollTo(t,{offset:-50})})});
+</script>
+
+<!-- THREE.JS -->
+<script type="module">
+import * as THREE from 'three';
+const canvas=document.getElementById('threeCanvas');
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x000814,0.025);
+const camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,120);camera.position.set(0,0,6);
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setSize(window.innerWidth,window.innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+
+const pC=1500,pP=new Float32Array(pC*3),pCo=new Float32Array(pC*3);
+for(let i=0;i<pC;i++){pP[i*3]=(Math.random()-.5)*45;pP[i*3+1]=(Math.random()-.5)*45;pP[i*3+2]=(Math.random()-.5)*45;const r=Math.random();if(r<.5){pCo[i*3]=1;pCo[i*3+1]=1;pCo[i*3+2]=1}else if(r<.78){pCo[i*3]=0;pCo[i*3+1]=.71;pCo[i*3+2]=.85}else{pCo[i*3]=0;pCo[i*3+1]=.6;pCo[i*3+2]=.325}}
+const pG=new THREE.BufferGeometry();pG.setAttribute('position',new THREE.BufferAttribute(pP,3));pG.setAttribute('color',new THREE.BufferAttribute(pCo,3));
+const particles=new THREE.Points(pG,new THREE.PointsMaterial({size:.035,vertexColors:true,transparent:true,opacity:.6,sizeAttenuation:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+scene.add(particles);
+
+const floaters=[];
+[{g:new THREE.BoxGeometry(.5,.5,.5),p:[-4,1.5,-3],c:0x001F66},{g:new THREE.OctahedronGeometry(.35),p:[5,-1,-4],c:0x009953},{g:new THREE.IcosahedronGeometry(.3),p:[-3,-2,-5],c:0x001F66},{g:new THREE.TetrahedronGeometry(.35),p:[4,2.5,-6],c:0x009953},{g:new THREE.BoxGeometry(.25,.25,.25),p:[-5,.5,-7],c:0x00B4D8},{g:new THREE.OctahedronGeometry(.2),p:[6,-2,-8],c:0x001F66},{g:new THREE.IcosahedronGeometry(.4),p:[0,3,-9],c:0x009953},{g:new THREE.DodecahedronGeometry(.25),p:[-2,-3,-10],c:0x00B4D8}].forEach(cfg=>{
+  const m=new THREE.Mesh(cfg.g,new THREE.MeshBasicMaterial({color:cfg.c,wireframe:true,transparent:true,opacity:.3}));
+  m.position.set(...cfg.p);m.userData={rx:(Math.random()-.5)*.012,ry:(Math.random()-.5)*.012,rz:(Math.random()-.5)*.006,fs:Math.random()*.4+.3,fa:Math.random()*.4+.15,iy:cfg.p[1]};
+  scene.add(m);floaters.push(m);
+});
+
+const rings=[];
+[{r:1.8,t:.012,p:[-3,0,-5],c:0x009953,rx:Math.PI/4,s:.2},{r:1.2,t:.01,p:[4,-1.5,-6],c:0x00B4D8,rx:-Math.PI/3,s:-.15},{r:2.5,t:.008,p:[0,2,-8],c:0x009953,rx:Math.PI/6,s:.12}].forEach(rc=>{
+  const m=new THREE.Mesh(new THREE.TorusGeometry(rc.r,rc.t,8,80),new THREE.MeshBasicMaterial({color:rc.c,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false}));
+  m.position.set(...rc.p);m.rotation.x=rc.rx;m.userData.s=rc.s;scene.add(m);rings.push(m);
+});
+
+const grid=new THREE.GridHelper(55,55,0x001F66,0x001F66);grid.position.y=-5;grid.material.transparent=true;grid.material.opacity=.08;grid.material.depthWrite=false;scene.add(grid);
+
+const bG=new THREE.CylinderGeometry(.008,.008,22,4);const bM=new THREE.MeshBasicMaterial({color:0x009953,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false});
+for(let i=0;i<6;i++){const b=new THREE.Mesh(bG,bM);b.position.set((Math.random()-.5)*22,(Math.random()-.5)*12,-10-Math.random()*10);b.rotation.z=(Math.random()-.5)*.6;scene.add(b)}
+
+const clock=new THREE.Clock();const tcp={x:0,y:0,z:6};
+function animate(){
+  requestAnimationFrame(animate);const t=clock.getElapsedTime();const s=window.cinematicState||{};
+  particles.rotation.y=t*.012;particles.rotation.x=Math.sin(t*.008)*.08;
+  floaters.forEach(f=>{f.rotation.x+=f.userData.rx;f.rotation.y+=f.userData.ry;f.rotation.z+=f.userData.rz;f.position.y=f.userData.iy+Math.sin(t*f.userData.fs)*f.userData.fa});
+  rings.forEach(r=>{r.rotation.z+=r.userData.s*.008});
+  grid.position.z=-(s.scrollProgress||0)*5;
+  const mx=(s.mouseX||0)*.5,my=(s.mouseY||0)*.35,sz=(s.scrollProgress||0)*-4;
+  tcp.x=mx;tcp.y=-my;tcp.z=6+sz;
+  camera.position.x+=(tcp.x-camera.position.x)*.04;camera.position.y+=(tcp.y-camera.position.y)*.04;camera.position.z+=(tcp.z-camera.position.z)*.03;
+  camera.lookAt(0,0,-8);renderer.render(scene,camera);
+}
+animate();
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight)});
+</script>
+</body>
+</html>
